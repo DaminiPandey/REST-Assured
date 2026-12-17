@@ -5,10 +5,16 @@ import applicationQueries from "../repositories/applicationQueries";
 import OpenAIService from "../services/openai";
 import SchemaQueries from "../repositories/schemaQueries";
 import createRoute from "../services/createRoute";
-import generatePrismaSchema from "../prompts/genrateModel";
+import { prismaModelsMessages } from "../prompts/genrateModel";
+import { schemaAttributesMessages } from "../prompts/schemaAttributes";
 import { writeFile } from "fs/promises";
-import parsePrismaSchema from "../helpers/parse-prisma";
 import { join } from "path";
+import {
+  PrismaModelsOutput,
+  SchemaAttributesOutput,
+  checkSchemaAttributes,
+} from "../ai/outputs";
+import { buildPrismaSchema, checkPrismaModels } from "../ai/validate-prisma";
 
 class SchemaController {
   public static async createModelAndMigration(
@@ -52,24 +58,16 @@ class SchemaController {
         return schema.json;
       });
 
-      const prompt = generatePrismaSchema(
-        application.description,
-        preparedSchemas
-      );
+      const { models } = await new OpenAIService().structured({
+        task: "prisma models",
+        schema: PrismaModelsOutput,
+        messages: prismaModelsMessages(application.description, preparedSchemas),
+        check: checkPrismaModels(
+          preparedSchemas.map((schema) => schema.schemaName)
+        ),
+      });
 
-      const openAIService = new OpenAIService();
-
-      const response = await openAIService.prompt([
-        {
-          role: "system",
-          content: "You are good at writing schema.prisma file",
-        },
-        { role: "user", content: prompt },
-      ]);
-
-      const prismaFile = response.choices[0].message.content;
-
-      const parsedPrismaFile = parsePrismaSchema(prismaFile);
+      const parsedPrismaFile = buildPrismaSchema(models);
       const appPath = application.file_path;
       const prismaPath = join(appPath, "backend", "prisma");
       await writeFile(join(prismaPath, "schema.prisma"), parsedPrismaFile);
@@ -105,7 +103,6 @@ class SchemaController {
         return Common.Response(res, false, "Application not found");
       }
 
-      console.log(application);
       if (!application?.application_draft_schemas?.[0]?.json) {
         return Common.Response(
           res,
@@ -116,66 +113,28 @@ class SchemaController {
 
       const draftSchema = application?.application_draft_schemas[0].json;
 
-      const prompt = `Based on the following schemas, generate a JSON object that includes key-value pairs for attributes for each schema. The description of the application is: "${
-        application.description
-      }"
-
-      We have following schemas for the application:
-      {
-        "schemas": ${JSON.stringify(draftSchema)}
-      } 
-      
-      Expected Output JSON format:
-      {
-        "schemas": [
-          {
-            "schemaName": "schema-name",
-            "description": "Description of the Schema.",
-            "attributes": [
-              {name: "attributeName", "type": "string", ...otherProperties... },
-              ...
-            ]
-          },
-          ...
-        ]
-      }
-
-      Make sure to add id attribute to each schema.
-      Don't add -schema suffix to the schemaName.
-      Ensure the response is valid JSON, concise, and relevant to the provided description.
-      Include at least 3 schemas in the JSON.
-      Don't include more than 10 schemas in the JSON.
-      Only provide the JSON, without any introductory or explanatory text outside the JSON structure.
-      `;
-
-      const openAIService = new OpenAIService();
-
-      const response = await openAIService.prompt([
-        { role: "system", content: "You are good at creating schemas." },
-        { role: "user", content: prompt },
-      ]);
-
-      const jsonResponse = response.choices[0].message.content;
-
-      const schemaJson = JSON.parse(jsonResponse)?.schemas;
-
-      if (!schemaJson) {
-        return Common.Response(res, false, "Invalid JSON response from OpenAI");
-      }
-
-      console.log(schemaJson);
-      const variableObject = [];
-      schemaJson.forEach(async (schemaInfo) => {
-        variableObject.push({
-          application_id: applicationId,
-          name: schemaInfo.schemaName,
-          json: schemaInfo,
-          route_name: schemaInfo.schemaName,
-        });
-
-        // create routes for each schema
-        await createRoute(application.file_path, schemaInfo.schemaName);
+      const { schemas: schemaJson } = await new OpenAIService().structured({
+        task: "schema attributes",
+        schema: SchemaAttributesOutput,
+        messages: schemaAttributesMessages(application.description, draftSchema),
+        check: checkSchemaAttributes(
+          draftSchema.map((schema) => schema.schemaName)
+        ),
       });
+
+      const variableObject = schemaJson.map((schemaInfo) => ({
+        application_id: applicationId,
+        name: schemaInfo.schemaName,
+        json: schemaInfo,
+        route_name: schemaInfo.schemaName,
+      }));
+
+      // create a controllers/<schema> folder for each schema
+      await Promise.all(
+        schemaJson.map((schemaInfo) =>
+          createRoute(application.file_path, schemaInfo.schemaName)
+        )
+      );
 
       const { data: createdSchemas } = await Common.GQLRequest({
         variables: { objects: variableObject },

@@ -1,31 +1,35 @@
-const generatePrismaSchema = (description, schema) => {
-  return `Generate a schema file from the json file which has schema name and attributes. The description of the application is: "${description}"
+import { ChatCompletionMessageParam } from "openai/resources";
+import { toModelName } from "../ai/outputs";
 
-The schema for application is: ${JSON.stringify(schema)}
+export const prismaModelsMessages = (
+  appDescription: string,
+  schemas: Array<{ schemaName: string }>
+): ChatCompletionMessageParam[] => [
+  {
+    role: "system",
+    content:
+      "You write Prisma schema files for PostgreSQL. You reply only with JSON in the requested format.",
+  },
+  {
+    role: "user",
+    content: `Write the Prisma models for this application.
 
-The generated file should have content in following format:
+Application description: "${appDescription}"
 
-'''schema.prisma
-generator client {
-  provider = "prisma-client-js"
-}
+Schemas, with their attributes:
+${JSON.stringify(schemas, null, 2)}
 
-datasource db {
-  provider = "postgresql"
-  url      = env("DATABASE_URL")
-}
-
-{Custom Schema}
-'''
-
-
-Use Exact Schema name, just capitalize the first letter of the schema name.
-Ensure the response is valid schema.prisma file in formatted way.
-Include all the attributes of the schema in the generated schema file.
-Only provide the schema.prisma file, without any introductory or explanatory text outside the schema.prisma structure.
-Please ensure the schema.prisma file is valid and very well linted as per prisma standards
-Please include delimeter between the schema and the generator block
-must put code in format '''schema.prisma <code_block> ''' at the start and end of the schema`;
-};
-
-export default generatePrismaSchema;
+Rules:
+- Return only model blocks in "models". The generator and datasource blocks (PostgreSQL) are added for you.
+- Write exactly one model per schema, named: ${schemas
+      .map((s) => `${s.schemaName} -> ${toModelName(s.schemaName)}`)
+      .join(", ")}.
+- Keep every attribute, with the same field names.
+- id is \`Int @id @default(autoincrement())\`.
+- Map types: string -> String, text -> String, int -> Int, float -> Float, boolean -> Boolean, datetime -> DateTime, json -> Json.
+- Fields with required: false are optional (\`?\`). Fields with unique: true get \`@unique\`.
+- For an attribute with references, add the relation field and the back-relation list on the referenced model, using @relation(fields: [...], references: [id]).
+- Add \`createdAt DateTime @default(now())\` and \`updatedAt DateTime @updatedAt\` to every model.
+- The result must pass \`prisma validate\`.`,
+  },
+];

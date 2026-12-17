@@ -4,6 +4,11 @@ import ApplicationQueries from "../repositories/applicationQueries";
 import OpenAIService from "../services/openai";
 import DraftSchemaQueries from "../repositories/draftSchemaQueries";
 import { validationResult } from "express-validator";
+import { DraftSchemasOutput, checkDraftSchemas } from "../ai/outputs";
+import {
+  draftSchemaMessages,
+  reviseDraftSchemaMessages,
+} from "../prompts/draftSchema";
 
 class DraftSchemaController {
   public static async update(req: Request, res: any): Promise<any> {
@@ -36,40 +41,18 @@ class DraftSchemaController {
     const appDescription = draftSchema?.application?.description;
     const previousSchema = draftSchema?.json;
 
-    // add schema and previous schema to the prompt
-    const prompt = `Generate a JSON object for schemas for following application. The description of the application is: "${appDescription}"
-
-    The JSON should have the following structure:
-    {
-        "schemas": [
-          {
-            "schemaName": "/schema",
-            "description": "Description of the Schema."
-          }
-        ]
+    let schemaJson;
+    try {
+      const output = await new OpenAIService().structured({
+        task: "revise draft schemas",
+        schema: DraftSchemasOutput,
+        messages: reviseDraftSchemaMessages(appDescription, previousSchema, feedback),
+        check: checkDraftSchemas,
+      });
+      schemaJson = output.schemas;
+    } catch (error) {
+      return Common.Response(res, false, error?.message);
     }
-
-    Previous schema:
-    ${JSON.stringify(previousSchema)}
-      
-    Feedback: In the previous schema please keep this in mind: "${feedback}"
-    
-    Don't add -schema suffix to the schemaName.
-    Ensure the response is valid JSON, concise, and relevant to the provided description.
-    Include at least 3 schemas in the JSON.
-    Don't include more than 10 schemas in the JSON.
-    Only provide the JSON, without any introductory or explanatory text outside the JSON structure.`;
-
-    const openAIService = new OpenAIService();
-    const response = await openAIService.prompt([
-      { role: "system", content: "You are good at creating schemas." },
-      { role: "user", content: prompt },
-    ]);
-
-    const jsonResponse = response.choices[0].message.content;
-
-    console.log(jsonResponse);
-    const schemaJson = JSON.parse(jsonResponse)?.schemas;
 
     const { data: updatedSchema } = await Common.GQLRequest({
       variables: {
@@ -115,8 +98,6 @@ class DraftSchemaController {
         query: ApplicationQueries.getApplicationById,
       });
 
-      console.log(applicationData);
-
       const application = applicationData?.data?.applications_by_pk;
 
       if (!application) {
@@ -131,33 +112,12 @@ class DraftSchemaController {
         );
       }
 
-      const prompt = `Generate a JSON object for schemas for following application. The description of the application is: "${application.description}"
-      The JSON should have the following structure:
-      {
-        "schemas": [
-          {
-            "schemaName": "/schema",
-            "description": "Description of the Schema."
-          }
-        ]
-      }
-
-      Don't add -schema suffix to the schemaName.
-      Ensure the response is valid JSON, concise, and relevant to the provided description.
-      Include at least 3 schemas in the JSON.
-      Don't include more than 10 schemas in the JSON.
-      Only provide the JSON, without any introductory or explanatory text outside the JSON structure.
-      `;
-
-      const openAIService = new OpenAIService();
-      const response = await openAIService.prompt([
-        { role: "system", content: "You are good at creating schemas." },
-        { role: "user", content: prompt },
-      ]);
-
-      const jsonResponse = response.choices[0].message.content;
-
-      const schemaJson = JSON.parse(jsonResponse)?.schemas;
+      const { schemas: schemaJson } = await new OpenAIService().structured({
+        task: "draft schemas",
+        schema: DraftSchemasOutput,
+        messages: draftSchemaMessages(application.description),
+        check: checkDraftSchemas,
+      });
 
       const { data: createdSchema } = await Common.GQLRequest({
         variables: {

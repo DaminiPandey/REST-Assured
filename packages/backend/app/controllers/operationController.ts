@@ -7,8 +7,9 @@ import {
 import * as path from "path";
 import applicationQueries from "../repositories/applicationQueries";
 import OpenAIService from "../services/openai";
-import parseTypeScript from "../helpers/parse-typescript";
-import getEndpointPrompt from "../prompts/generateEndpoint";
+import getEndpointMessages from "../prompts/generateEndpoint";
+import { HandlerCodeOutput } from "../ai/outputs";
+import { checkHandlerCode } from "../ai/validate-handler";
 import { readfile, writefile } from "../helpers";
 
 class OperationController {
@@ -140,35 +141,38 @@ class OperationController {
           `${operationName}.ts`
         );
 
-        const prompt = getEndpointPrompt(
-          appDescription,
-          prismaContent,
-          routeName,
-          operationName
-        );
+        const { code } = await new OpenAIService().structured({
+          task: `${operationName} handler for ${routeName}`,
+          schema: HandlerCodeOutput,
+          messages: getEndpointMessages(
+            appDescription,
+            prismaContent,
+            routeName,
+            operationName
+          ),
+          check: checkHandlerCode({
+            schemaName: routeName,
+            operation: operationName,
+          }),
+        });
 
-        const openAIService = new OpenAIService();
-
-        const response = await openAIService.prompt([
-          {
-            role: "system",
-            content:
-              "You are good at writing business logic using typescript for CRUD operations",
-          },
-          { role: "user", content: prompt },
-        ]);
-
-        const prismaFile = response.choices[0].message.content;
-        const parsedData = await parseTypeScript(prismaFile);
-
-        if (parsedData) {
-          await writefile(filePath, parsedData);
-        }
+        await writefile(filePath, code);
       });
 
-      // Await all operations
-      await Promise.all(operationPromises);
-      console.log("Done generating endpoints");
+      // Wait for every handler, so one failure doesn't hide the others
+      const results = await Promise.allSettled(operationPromises);
+      const failures = results
+        .filter((r): r is PromiseRejectedResult => r.status === "rejected")
+        .map((r) => r.reason?.message ?? String(r.reason));
+
+      if (failures.length) {
+        return Common.Response(
+          res,
+          false,
+          `${failures.length} of ${results.length} endpoints failed: ${failures.join(" | ")}`
+        );
+      }
+
       return Common.Response(res, true, "Endpoints created successfully");
     } catch (error: any) {
       return Common.Response(res, false, error.message);
