@@ -1,4 +1,9 @@
+// Load packages/backend/.env, then the root .env for shared secrets.
+// Values already set (by the shell or the first file) are never overwritten.
 require("dotenv").config();
+require("dotenv").config({
+  path: require("path").resolve(process.cwd(), "../../.env"),
+});
 require("express-async-errors");
 import express, { Application, NextFunction } from "express";
 import { Request, Response } from "express";

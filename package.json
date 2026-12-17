@@ -5,10 +5,10 @@
   "scripts": {
     "backend": "npm run dev -w @hackathon/backend",
     "frontend": "npm run dev -w @hackathon/frontend",
-    "hasura": "hasura console --project hasura",
-    "apply-migrations": "hasura migrate apply --project hasura --database-name postgres",
+    "hasura": "hasura console --project hasura --envfile ../.env",
+    "apply-migrations": "hasura migrate apply --project hasura --database-name postgres --envfile ../.env",
     "fe:build": "npm run build -w @hackathon/frontend",
-    "apply-metadata": "hasura metadata apply --project hasura",
+    "apply-metadata": "hasura metadata apply --project hasura --envfile ../.env",
     "db:setup": "npm run apply-migrations && npm run apply-metadata"
   },
   "repository": {

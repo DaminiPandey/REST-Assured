@@ -60,6 +60,18 @@ git clone https://github.com/your-username/rest-assured.git
 cd rest-assured
 ```
 
+### Configure secrets
+
+Each `.env` file is gitignored. Never commit real values.
+
+```bash
+cp .env.example .env                                    # platform secrets
+cp packages/backend/.env.example packages/backend/.env  # add your OpenAI key
+cp packages/frontend/.env.example packages/frontend/.env.local
+```
+
+In the root `.env`, set each secret to a fresh random value (`openssl rand -hex 32`). The backend refuses to start with missing, short or placeholder secrets.
+
 ### Set up the database
 
 Start Postgres and Hasura, then create the tables and apply the Hasura metadata (requires the [Hasura CLI](https://hasura.io/docs/latest/hasura-cli/install-hasura-cli/)):
