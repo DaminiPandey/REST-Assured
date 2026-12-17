@@ -16,7 +16,7 @@
     "url": "git@github.com:freakstreak/hackathon.git"
   },
   "author": "",
-  "license": "ISC",
+  "license": "MIT",
   "private": "true",
   "workspaces": [
     "packages/*"

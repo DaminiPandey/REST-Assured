@@ -68,3 +68,7 @@ Start Postgres and Hasura, then create the tables and apply the Hasura metadata 
 docker compose up -d
 npm run db:setup   # runs apply-migrations, then apply-metadata
 ```
+
+## License
+
+Released under the [MIT License](LICENSE).

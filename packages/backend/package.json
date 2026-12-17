@@ -32,5 +32,6 @@
     "@types/node": "^20",
     "ts-lint": "^4.5.1",
     "ts-node-dev": "^2.0.0"
-  }
+  },
+  "license": "MIT"
 }
