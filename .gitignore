@@ -1,0 +1,9 @@
+node_modules
+package-lock.json
+yarn.lock
+.env
+.DS_Store
+# Sentry Config File
+.env.sentry-build-plugin
+postgres
+user-applications
