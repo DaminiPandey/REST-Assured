@@ -15,12 +15,15 @@ const getToken = (req?: Request, res?: Response) => {
 async function middleware(request: RequestInit) {
   const token = getToken();
 
+  // The signing secret must never reach the browser, so only decode the token
+  // here to catch missing or expired sessions early. Hasura and the backend
+  // verify the signature on every request.
   try {
-    const secret = new TextEncoder().encode(
-      process.env.NEXT_PUBLIC_JWT_SECRET_KEY
-    );
+    const { exp } = jose.decodeJwt(token);
 
-    await jose.jwtVerify(token, secret);
+    if (exp && exp * 1000 <= Date.now()) {
+      throw new Error("Session expired");
+    }
   } catch (error) {
     console.error(error);
 

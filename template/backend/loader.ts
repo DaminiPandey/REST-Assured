@@ -33,10 +33,10 @@ async function routeHandler(routesPath, basePath = "") {
               router.get("/" + routePath, routeHandler.default);
               break;
             case "update":
-              router.put("/" + routePath + "/{id}", routeHandler.default);
+              router.put("/" + routePath + "/:id", routeHandler.default);
               break;
             case "delete":
-              router.delete("/" + routePath + "/{id}", routeHandler.default);
+              router.delete("/" + routePath + "/:id", routeHandler.default);
               break;
             default:
               break;

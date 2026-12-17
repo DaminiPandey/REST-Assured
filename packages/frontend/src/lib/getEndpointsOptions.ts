@@ -28,7 +28,8 @@ export const getEndpointOptions = (
 
     if (permission.update) {
       endpoints.push({
-        route: routePath,
+        // replace :id with a real record id before sending
+        route: `${routePath}/:id`,
         method: "PUT",
         label: `Edit ${permission.routeName}`,
       });
@@ -36,7 +37,8 @@ export const getEndpointOptions = (
 
     if (permission.delete) {
       endpoints.push({
-        route: routePath,
+        // replace :id with a real record id before sending
+        route: `${routePath}/:id`,
         method: "DELETE",
         label: `Delete ${permission.routeName}`,
       });

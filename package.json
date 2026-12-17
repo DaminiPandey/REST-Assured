@@ -6,8 +6,10 @@
     "backend": "npm run dev -w @hackathon/backend",
     "frontend": "npm run dev -w @hackathon/frontend",
     "hasura": "hasura console --project hasura",
-    "apply-migrations": "hasura migrate apply --project hasura",
-    "fe:build": "npm run build -w @hackathon/frontend"
+    "apply-migrations": "hasura migrate apply --project hasura --database-name postgres",
+    "fe:build": "npm run build -w @hackathon/frontend",
+    "apply-metadata": "hasura metadata apply --project hasura",
+    "db:setup": "npm run apply-migrations && npm run apply-metadata"
   },
   "repository": {
     "type": "git",

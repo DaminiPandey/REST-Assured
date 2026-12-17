@@ -5,5 +5,7 @@ yarn.lock
 .DS_Store
 # Sentry Config File
 .env.sentry-build-plugin
+# Postgres data volumes created by docker compose (not Hasura metadata)
 postgres
+!hasura/**/postgres/
 user-applications

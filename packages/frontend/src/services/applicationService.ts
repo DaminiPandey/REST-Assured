@@ -1,5 +1,5 @@
 import client from "@/lib/gqlRequest";
-import axios from "axios";
+import apiClient from "@/lib/apiClient";
 
 import { GET_USER_APPLICATIONS } from "@/queries/getUserApplications";
 import { GET_APPLICATION_BY_ID } from "@/queries/getApplicationById";
@@ -13,7 +13,6 @@ import { Application } from "@/types/application";
 import { Step } from "@/types/step";
 import { ApplicationDeployment } from "@/types/applicationDeployment";
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL;
 
 export const getUserApplications = async (userId: string, query: string) => {
   const result = (await client.request(GET_USER_APPLICATIONS, {
@@ -25,7 +24,7 @@ export const getUserApplications = async (userId: string, query: string) => {
 };
 
 export const startDeployment = async (applicationId: string) => {
-  const response = await axios.post(`${API_URL}/deploy`, {
+  const response = await apiClient.post("/deploy", {
     applicationId,
   });
 

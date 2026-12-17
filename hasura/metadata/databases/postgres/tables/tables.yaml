@@ -231,10 +231,17 @@
 - table:
     name: deployments
     schema: public
+  object_relationships:
+    - name: application
+      using:
+        foreign_key_constraint_on: application_id
   insert_permissions:
     - role: user
       permission:
-        check: {}
+        check:
+          application:
+            user_id:
+              _eq: X-Hasura-User-Id
         columns:
           - application_id
           - id
@@ -253,7 +260,10 @@
           - status
           - created_at
           - updated_at
-        filter: {}
+        filter:
+          application:
+            user_id:
+              _eq: X-Hasura-User-Id
       comment: ""
   update_permissions:
     - role: user
@@ -265,13 +275,22 @@
           - status
           - created_at
           - updated_at
-        filter: {}
-        check: null
+        filter:
+          application:
+            user_id:
+              _eq: X-Hasura-User-Id
+        check:
+          application:
+            user_id:
+              _eq: X-Hasura-User-Id
       comment: ""
   delete_permissions:
     - role: user
       permission:
-        filter: {}
+        filter:
+          application:
+            user_id:
+              _eq: X-Hasura-User-Id
       comment: ""
 - table:
     name: operations

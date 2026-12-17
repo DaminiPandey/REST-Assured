@@ -59,3 +59,12 @@ To set up **Rest-Assured** locally, follow these steps:
 git clone https://github.com/your-username/rest-assured.git
 cd rest-assured
 ```
+
+### Set up the database
+
+Start Postgres and Hasura, then create the tables and apply the Hasura metadata (requires the [Hasura CLI](https://hasura.io/docs/latest/hasura-cli/install-hasura-cli/)):
+
+```bash
+docker compose up -d
+npm run db:setup   # runs apply-migrations, then apply-metadata
+```

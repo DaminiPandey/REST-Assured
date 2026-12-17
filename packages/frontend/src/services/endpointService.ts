@@ -1,11 +1,10 @@
-import axios from "axios";
+import apiClient from "@/lib/apiClient";
 
 import { Endpoint } from "@/types/endpoint";
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL;
 
 export const getEndpoints = async (id: string) => {
-  const response = await axios.post(`${API_URL}/endpoints`, {
+  const response = await apiClient.post("/endpoints", {
     applicationId: id,
   });
 
@@ -13,7 +12,7 @@ export const getEndpoints = async (id: string) => {
 };
 
 export const createOperations = async (data: Endpoint[]) => {
-  const response = await axios.post(`${API_URL}/operation`, {
+  const response = await apiClient.post("/operation", {
     data,
   });
 
@@ -21,7 +20,7 @@ export const createOperations = async (data: Endpoint[]) => {
 };
 
 export const createOperationEndpoints = async (applicationId: string) => {
-  const response = await axios.post(`${API_URL}/operation-endpoint`, {
+  const response = await apiClient.post("/operation-endpoint", {
     applicationId,
   });
 

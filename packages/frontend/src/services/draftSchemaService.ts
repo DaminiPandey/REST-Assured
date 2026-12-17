@@ -1,11 +1,10 @@
-import axios from "axios";
+import apiClient from "@/lib/apiClient";
 import client from "@/lib/gqlRequest";
 
 import { GET_DRAFT_SCHEMAS } from "@/queries/getDraftSchemas";
 
 import { DraftSchema } from "@/types/draftSchema";
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL;
 
 export const getDraftSchemas = async (applicationId: string) => {
   const result = (await client.request(GET_DRAFT_SCHEMAS, {
@@ -18,7 +17,7 @@ export const getDraftSchemas = async (applicationId: string) => {
 };
 
 export const generateFeatures = async (applicationId: string) => {
-  const response = await axios.post(`${API_URL}/draft-schema`, {
+  const response = await apiClient.post("/draft-schema", {
     applicationId,
   });
 
@@ -32,7 +31,7 @@ export const updateDraftSchema = async ({
   draftSchemaId: string;
   feedback: string;
 }) => {
-  const response = await axios.put(`${API_URL}/draft-schema`, {
+  const response = await apiClient.put("/draft-schema", {
     draftSchemaId,
     feedback,
   });

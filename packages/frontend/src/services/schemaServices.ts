@@ -1,14 +1,13 @@
-import axios from "axios";
+import apiClient from "@/lib/apiClient";
 import client from "@/lib/gqlRequest";
 
 import { GET_SCHEMAS } from "@/queries/getSchemas";
 
 import { Schema } from "@/types/schema";
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL;
 
 export const createSchema = async (applicationId: string) => {
-  const response = await axios.post(`${API_URL}/schema`, {
+  const response = await apiClient.post("/schema", {
     applicationId,
   });
 
@@ -24,7 +23,7 @@ export const getSchemas = async (applicationId: string) => {
 };
 
 export const generateSchema = async (applicationId: string) => {
-  const response = await axios.post(`${API_URL}/schema/model`, {
+  const response = await apiClient.post("/schema/model", {
     applicationId,
   });
 
